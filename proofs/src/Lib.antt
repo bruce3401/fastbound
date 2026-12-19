@@ -1,0 +1,48 @@
+from Prim.Native.Nat use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from native.Nat use le_dest, mul-le-mul
+from std.Logic use inl, inr, ◌↔◌, ◌⊎◌
+
+-- s and t are squared distances to the corner. The guard makes subtraction exact.
+abbrev pub corner_fits : ℕ → ℕ → ℕ → Type 0
+corner_fits s t b = (s + t ≤ b * b) × (4 * s * t ≤ (b * b - (s + t)) ^ 2)
+
+square_lt : (x y : ℕ) → x < y → x * x < y * y
+square_lt x y h = omega (mul-le-mul h h)
+
+le_of_square_le : (x y : ℕ) → x * x ≤ y * y → x ≤ y
+le_of_square_le x y h =
+  let cases : (x ≤ y) ⊎ (y < x) = omega in
+  elim cases [ inl le ↦ le | inr lt ↦ omega (square_lt y x lt) ]
+
+-- For natural leg lengths, squaring the cross term 2pq loses no information.
+-- The equivalence covers perfect squares only; it does not formalize real roots.
+pub corner_fits_iff : (p q b : ℕ) → corner_fits (p * p) (q * q) b ↔ (p + q ≤ b)
+corner_fits_iff p q b = (forward, backward)
+  where
+    forward : corner_fits (p * p) (q * q) b → p + q ≤ b
+    forward fits =
+      let cross = le_of_square_le (2 * p * q) (b * b - (p * p + q * q)) omega in
+      le_of_square_le (p + q) b omega
+
+    backward : p + q ≤ b → corner_fits (p * p) (q * q) b
+    backward within =
+      let squared = mul-le-mul within within in
+      let cross : 2 * p * q ≤ b * b - (p * p + q * q) = omega in
+      (omega, omega (mul-le-mul cross cross))
+
+-- Write the larger argument as the smaller plus d; the difference is d².
+four_product_le : (s t : ℕ) → 4 * s * t ≤ (s + t) ^ 2
+four_product_le s t =
+  let cases : (s ≤ t) ⊎ (t ≤ s) = omega in
+  elim cases [
+    inl st ↦ rw (← (le_dest st).1) omega
+  | inr ts ↦ rw (← (le_dest ts).1) omega ]
+
+-- The bounds allow non-square s and t. Check 4*s separately since t can be zero.
+pub guarded_products_fit_u128 : (s t b : ℕ) → b < 2 ^ 32 → s + t ≤ b * b →
+  (4 * s < 2 ^ 128) × (4 * s * t < 2 ^ 128) × ((b * b - (s + t)) ^ 2 < 2 ^ 128)
+guarded_products_fit_u128 s t b budget guard =
+  let k_bound = square_lt b (2 ^ 32) budget in
+  let sum_bound = square_lt (s + t) (2 ^ 64) omega in
+  let slack_bound = square_lt (b * b - (s + t)) (2 ^ 64) omega in
+  (omega, omega (four_product_le s t), omega)

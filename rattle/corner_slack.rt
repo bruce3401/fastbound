@@ -1,0 +1,4 @@
+// The caller checks sum_sq <= budget_sq before narrowing and subtracting.
+pub fn corner_slack(budget_sq: u64, sum_sq: u64) -> u64 {
+    budget_sq - sum_sq
+}

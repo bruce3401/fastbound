@@ -1,0 +1,11 @@
+[package]
+name = "fastbound"
+version = "0.1.0-dev"
+edition = "2021"
+description = "Integer reachability tests for sparse location fixes and closed rectangular geofences"
+license = "Apache-2.0"
+publish = false
+
+[[bench]]
+name = "fence"
+harness = false
